@@ -101,6 +101,8 @@ const char PAGE_CONTROL[] PROGMEM = R"rawliteral(
   <div id="dot"></div>
   <button id="on" onclick="setLed('on')">Allumer</button>
   <button id="off" onclick="setLed('off')">Eteindre</button>
+  <button id="test" onclick="blinkTest()" style="background:#64748b">Test clignotement</button>
+  <p id="msg" style="color:#9aa;font-size:13px;min-height:18px"></p>
 </div>
 <script>
 function refresh(){
@@ -109,7 +111,18 @@ function refresh(){
     document.getElementById('ip').textContent = 'IP : ' + s.ip;
   });
 }
-function setLed(v){ fetch('/led?state='+v).then(refresh); }
+function setLed(v){
+  fetch('/led?state='+v)
+    .then(r=>r.json()).then(refresh)
+    .catch(()=>{ document.getElementById('msg').textContent = 'Requete echouee : la commande n a pas atteint l ESP32'; });
+}
+function blinkTest(){
+  document.getElementById('msg').textContent = 'Test en cours : la LED doit clignoter 5 fois...';
+  fetch('/ledtest').then(r=>r.json()).then(s=>{
+    document.getElementById('msg').textContent = 'Test termine. La LED a-t-elle clignote ?';
+    refresh();
+  }).catch(()=>{ document.getElementById('msg').textContent = 'Requete echouee'; });
+}
 refresh();
 </script>
 </body>
@@ -118,12 +131,34 @@ refresh();
 
 /* ---------------------------- Handlers HTTP ---------------------------- */
 
+void logRequest() {
+  Serial.printf("[%s] %s %s\n",
+                server.client().remoteIP().toString().c_str(),
+                server.method() == HTTP_GET ? "GET" : "POST",
+                server.uri().c_str());
+}
+
 void handleSetupPage() {
+  logRequest();
   server.send_P(200, "text/html", PAGE_SETUP);
 }
 
 void handleControlPage() {
+  logRequest();
   server.send_P(200, "text/html", PAGE_CONTROL);
+}
+
+void handleLedTest() {
+  logRequest();
+  bool initial = ledState;
+  for (int i = 0; i < 5; i++) {
+    setLed(true);
+    delay(250);
+    setLed(false);
+    delay(250);
+  }
+  setLed(initial);
+  sendJson(200, "{\"ok\":true,\"message\":\"test effectue\"}");
 }
 
 void sendJson(int code, const String& body) {
@@ -131,6 +166,7 @@ void sendJson(int code, const String& body) {
 }
 
 void handleConfigure() {
+  logRequest();
   String ssid = server.arg("ssid");
   String pass = server.arg("pass");
 
@@ -171,6 +207,7 @@ void handleConfigure() {
 }
 
 void handleLed() {
+  logRequest();
   String state = server.arg("state");
   if (state == "on") setLed(true);
   else if (state == "off") setLed(false);
@@ -179,6 +216,7 @@ void handleLed() {
 }
 
 void handleStatus() {
+  logRequest();
   String ip = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
   sendJson(200, String("{\"led\":") + (ledState ? "true" : "false") +
                  ",\"ip\":\"" + ip + "\"" +
@@ -192,7 +230,11 @@ void startServer() {
   server.on("/configure", HTTP_POST, handleConfigure);
   server.on("/led", HTTP_GET, handleLed);
   server.on("/status", HTTP_GET, handleStatus);
-  server.onNotFound([]() { server.send(404, "text/plain", "Introuvable"); });
+  server.on("/ledtest", HTTP_GET, handleLedTest);
+  server.onNotFound([]() {
+    logRequest();
+    server.send(404, "text/plain", "Introuvable");
+  });
   server.begin();
   Serial.println("Serveur HTTP demarre sur le port 80");
 }
