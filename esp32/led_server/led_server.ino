@@ -28,7 +28,7 @@
 #include <ESPmDNS.h>
 
 #define LED_PIN 2
-#define LED_ACTIVE_LOW false
+#define LED_ACTIVE_LOW true
 
 const char* AP_SSID = "ESP32-Setup";
 const char* AP_PASS = "12345678";
