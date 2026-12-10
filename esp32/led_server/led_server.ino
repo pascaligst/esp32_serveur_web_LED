@@ -109,7 +109,7 @@ const char PAGE_CONTROL[] PROGMEM = R"rawliteral(
 function refresh(){
   fetch('/status').then(r=>r.json()).then(s=>{
     document.getElementById('dot').style.background = s.led ? '#22c55e' : '#333';
-    document.getElementById('ip').textContent = 'IP : ' + s.ip;
+    document.getElementById('ip').textContent = 'IP : ' + s.ip + ' | GPIO2 reel : ' + (s.pin ? 'HIGH' : 'LOW');
   });
 }
 function setLed(v){
@@ -219,7 +219,9 @@ void handleLed() {
 void handleStatus() {
   logRequest();
   String ip = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
+  int level = digitalRead(LED_PIN);
   sendJson(200, String("{\"led\":") + (ledState ? "true" : "false") +
+                 ",\"pin\":" + level +
                  ",\"ip\":\"" + ip + "\"" +
                  ",\"ssid\":\"" + staSSID + "\"" +
                  ",\"connected\":" + (WiFi.status() == WL_CONNECTED ? "true" : "false") + "}");
