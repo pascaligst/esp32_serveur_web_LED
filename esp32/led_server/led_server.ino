@@ -28,7 +28,8 @@
 #include <ESPmDNS.h>
 
 #define LED_PIN 2
-#define LED_ACTIVE_LOW true
+// NodeMCU-32S : LED bleue cablée GPIO 2 -> résistance -> LED -> GND (active haute).
+#define LED_ACTIVE_LOW false
 
 const char* AP_SSID = "ESP32-Setup";
 const char* AP_PASS = "12345678";
