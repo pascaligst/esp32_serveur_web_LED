@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
         thread {
             try {
                 val body = "ssid=${urlEncode(ssid)}&pass=${urlEncode(pass)}"
-                val response = httpPost("http://192.168.4.1/configure", body)
+                val response = httpPost("http://192.168.94.1/configure", body)
                 runOnUiThread {
                     if (response.optBoolean("ok", false)) {
                         tvProvisionStatus.text = "Identifiants acceptes. Connexion en cours..."
@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
         thread {
             try {
                 Thread.sleep(2000)
-                val status = httpGet("http://192.168.4.1/status")
+                val status = httpGet("http://192.168.94.1/status")
                 val connected = status.optBoolean("connected", false)
                 val ip = status.optString("ip", "")
                 runOnUiThread {

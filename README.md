@@ -31,9 +31,11 @@ Système complet en deux parties :
 
 Au premier démarrage, la console affiche :
 
+> Note : l'AP de l'ESP32 utilise le sous-réseau dédié `192.168.94.x` pour éviter tout
+> conflit avec le LAN de votre box (souvent `192.168.0.x`, `192.168.1.x` ou `192.168.4.x`).
 ```
-Point d'acces "ESP32-Setup" actif, IP : 192.168.4.1
-Pas de connexion WiFi. Ouvrez http://192.168.4.1/setup pour configurer.
+Point d'acces "ESP32-Setup" actif, IP : 192.168.94.1
+Pas de connexion WiFi. Ouvrez http://192.168.94.1/setup pour configurer.
 ```
 
 ## 2. Compiler l'application Android
@@ -53,6 +55,8 @@ Un APK ne peut pas être fourni directement : il se compile avec le projet Andro
 2. Dans l'application, appuyer sur **« Connecter le téléphone à l'ESP32 »** et rejoindre
    `ESP32-Setup` (mot de passe `12345678`).
 3. Saisir le SSID et le mot de passe de votre box, puis **« Envoyer les identifiants »**.
+   (La page de configuration de l'ESP32 est accessible à `http://192.168.94.1/setup`
+   dès que le téléphone est connecté au réseau `ESP32-Setup`.)
 4. L'application affiche l'**adresse IP** de l'ESP32 (ex. `192.168.1.42`).
 5. Reconnecter le téléphone à votre box, saisir/valider l'IP dans la section
    **« Contrôle de la LED »** et piloter la LED. La page est également ouvrable dans un
