@@ -4,7 +4,7 @@
  * Fonctionnement :
  *  1. Au démarrage, l'ESP32 tente de se connecter au réseau mémorisé (NVS).
  *  2. Si aucun réseau ou échec : il crée un point d'accès "ESP32-Setup" (mot de passe 12345678)
- *     et sert une page de configuration sur http://192.168.94.1
+ *     et sert une page de configuration sur http://192.168.4.1
  *  3. L'application Android (ou un navigateur) envoie SSID + mot de passe en POST /configure.
  *  4. L'ESP32 se connecte au réseau en mode AP+STA et renvoie son adresse IP en JSON.
  *  5. Le serveur sert alors une page de contrôle de la LED (GET /led?state=on|off, GET /status).
@@ -21,12 +21,6 @@
 
 const char* AP_SSID = "ESP32-Setup";
 const char* AP_PASS = "12345678";
-
-// Sous-reseau dedie a l'AP pour eviter les conflits avec le LAN de la box
-// (192.168.0.x / 192.168.1.x / 192.168.4.x sont des plages tres courantes).
-IPAddress AP_IP(192, 168, 94, 1);
-IPAddress AP_GW(192, 168, 94, 1);
-IPAddress AP_MASK(255, 255, 255, 0);
 
 WebServer server(80);
 Preferences prefs;
@@ -203,7 +197,6 @@ void setup() {
   prefs.end();
 
   WiFi.mode(WIFI_AP_STA);
-  WiFi.softAPConfig(AP_IP, AP_GW, AP_MASK);
   WiFi.softAP(AP_SSID, AP_PASS);
   Serial.printf("Point d'acces \"%s\" actif, IP : %s\n", AP_SSID, WiFi.softAPIP().toString().c_str());
 
@@ -221,7 +214,7 @@ void setup() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.printf("Connecte ! IP locale : %s\n", WiFi.localIP().toString().c_str());
   } else {
-    Serial.println("Pas de connexion WiFi. Ouvrez http://192.168.94.1/setup pour configurer.");
+    Serial.println("Pas de connexion WiFi. Ouvrez http://192.168.4.1/setup pour configurer.");
   }
 
   if (MDNS.begin("esp32-led")) {
@@ -236,10 +229,8 @@ void loop() {
   server.handleClient();
 
   // Reconnexion automatique si le lien WiFi tombe.
-  // Intervalle volontairement long : des tentatives trop frequentes declenchent
-  // des scans radio qui perturbent le point d'acces.
   static unsigned long lastCheck = 0;
-  if (millis() - lastCheck > 30000) {
+  if (millis() - lastCheck > 5000) {
     lastCheck = millis();
     if (staSSID.length() > 0 && WiFi.status() != WL_CONNECTED) {
       WiFi.begin(staSSID.c_str(), staPass.c_str());
