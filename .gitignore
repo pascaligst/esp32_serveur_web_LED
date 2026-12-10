@@ -1,0 +1,14 @@
+# Android
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/.gradle/
+
+# Arduino
+esp32/**/build/
+
+# OS
+.DS_Store
+Thumbs.db
