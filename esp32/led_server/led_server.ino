@@ -10,6 +10,16 @@
  *  5. Le serveur sert alors une page de contrôle de la LED (GET /led?state=on|off, GET /status).
  *
  * Carte : ESP32 Dev Module (LED intégrée sur GPIO 2 pour la plupart des cartes).
+ *
+ * ADAPTATION À VOTRE CARTE — deux réglages ci-dessous :
+ *  - LED_PIN : GPIO de la LED intégrée.
+ *      ESP32 DevKit v1 (WROOM-32) : 2
+ *      ESP32-C3 Super Mini : 8
+ *      ESP32-S3 DevKitC-1 : 47 ou 48 selon la révision
+ *      (sinon brancher une LED + résistance 220 Ω sur un GPIO libre, ex. 5)
+ *  - LED_ACTIVE_LOW : mettre true si la LED s'allume quand le GPIO est à LOW
+ *      (cas des cartes où la LED est câblée entre 3V3 et le GPIO, ex. C3 Super Mini).
+ *      Test simple : au démarrage la LED doit s'éteindre 1 s puis clignoter.
  */
 
 #include <WiFi.h>
@@ -18,6 +28,7 @@
 #include <ESPmDNS.h>
 
 #define LED_PIN 2
+#define LED_ACTIVE_LOW false
 
 const char* AP_SSID = "ESP32-Setup";
 const char* AP_PASS = "12345678";
@@ -31,7 +42,9 @@ bool ledState = false;
 
 void setLed(bool on) {
   ledState = on;
-  digitalWrite(LED_PIN, on ? HIGH : LOW);
+  digitalWrite(LED_PIN, (on ^ LED_ACTIVE_LOW) ? HIGH : LOW);
+  Serial.printf("LED %s (GPIO %d = %s)\n", on ? "ALLUMEE" : "ETEINTE", LED_PIN,
+                ((on ^ LED_ACTIVE_LOW) ? "HIGH" : "LOW"));
 }
 
 /* ---------------------------- Pages HTML ---------------------------- */
@@ -190,6 +203,15 @@ void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
   setLed(false);
+
+  // Test visuel au démarrage : la LED intégrée doit clignoter.
+  // Si elle ne bouge pas, ajustez LED_PIN / LED_ACTIVE_LOW ci-dessus.
+  for (int i = 0; i < 3; i++) {
+    setLed(true);
+    delay(300);
+    setLed(false);
+    delay(300);
+  }
 
   prefs.begin("wifi", true);
   staSSID = prefs.getString("ssid", "");
